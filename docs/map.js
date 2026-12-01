@@ -1,11 +1,13 @@
 "use strict";
 
 window.PosterMap = class PosterMap {
-  constructor({ view, canvas, onSelect, onHover, onZoom }) {
+  constructor({ view, canvas, onSelect, onVenueSelect, onHover, onZoom }) {
     this.view = view;
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
     this.onSelect = onSelect;
+    this.onVenueSelect = onVenueSelect;
+    this.mode = "venue";
     this.onHover = onHover;
     this.onZoom = onZoom;
     this.width = 1230;
@@ -95,6 +97,17 @@ window.PosterMap = class PosterMap {
       x: 91 + column * 21 + Math.floor(column / 12) * 12 + (column % 2 ? -2 : 2),
       y: 107 + board * 16.6 + (board >= 14 ? 28 : 0),
     };
+  }
+
+  setMode(mode, hall) {
+    if (mode !== this.mode) {
+      this.mode = mode;
+      this.hover = null;
+      this.venueHover = null;
+      this.fit();
+    }
+    this.hall = hall;
+    this.requestDraw();
   }
 
   load(papers, saved, selected, savedOnly) {
@@ -187,6 +200,14 @@ window.PosterMap = class PosterMap {
         this.pointers.set(event.pointerId, point);
         this.view.classList.toggle("dragging", this.dragged);
       } else if (event.pointerType === "mouse") {
+        if (this.mode === "venue") {
+          const hall = ICC_VENUE.hit(this.toPlan(point.x, point.y));
+          if (hall?.id !== this.venueHover) {
+            this.venueHover = hall?.id;
+            this.requestDraw();
+          }
+          return;
+        }
         const nearest = this.nearest(point.x, point.y);
         if (this.hover !== nearest) {
           this.hover = nearest;
@@ -201,7 +222,10 @@ window.PosterMap = class PosterMap {
       this.view.classList.remove("dragging");
       if (clicked && !this.dragged) {
         const { x, y } = local(event);
-        if (event.pointerType === "touch" && this.zoom < .57) {
+        if (this.mode === "venue") {
+          const hall = ICC_VENUE.hit(this.toPlan(x, y));
+          if (hall) this.onVenueSelect(hall.id);
+        } else if (event.pointerType === "touch" && this.zoom < .57) {
           this.zoomAt(2.6 / this.zoom, x, y);
         } else {
           const board = this.nearest(x, y);
@@ -214,6 +238,7 @@ window.PosterMap = class PosterMap {
     canvas.addEventListener("lostpointercapture", event => release(event, false));
     canvas.addEventListener("pointerleave", () => {
       this.hover = null;
+      this.venueHover = null;
       this.onHover(null);
       this.requestDraw();
     });
@@ -250,6 +275,10 @@ window.PosterMap = class PosterMap {
     c.clearRect(0, 0, this.viewWidth, this.viewHeight);
     c.translate(this.origin.x, this.origin.y);
     c.scale(this.zoom, this.zoom);
+    if (this.mode === "venue") {
+      ICC_VENUE.draw(c, this.hall, this.venueHover);
+      return;
+    }
     this.drawFloor(c);
     let selectedPoint;
     for (const point of this.points.values()) {

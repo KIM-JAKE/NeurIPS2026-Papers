@@ -1,7 +1,7 @@
 "use strict";
 
-const cacheName = "neurips-sydney-2026-v1";
-const assets = ["./index.html", "./style.css", "./map.js", "./app.js", "./program.js", "./mark.png"];
+const cacheName = "neurips-sydney-2026-v3";
+const assets = ["./index.html", "./style.css?v=3", "./venue.js", "./map.js?v=3", "./app.js?v=3", "./program.js?v=3", "./mark.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));

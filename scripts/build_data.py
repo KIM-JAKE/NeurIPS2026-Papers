@@ -8,6 +8,7 @@ from urllib.request import urlopen
 
 FEED = "https://neurips.cc/static/virtual/data/neurips-2026-orals-posters.json"
 OUTPUT = Path(__file__).resolve().parents[1] / "docs" / "program.js"
+SUPPLEMENT = Path(__file__).with_name("sydney_calendar_posters.json")
 SESSION = re.compile(r"Sydney Poster Session ([1-6])")
 BOARD = re.compile(r"#S([0-9]{1,2})([0-9]{2})")
 
@@ -25,8 +26,23 @@ def http_url(value):
     return None
 
 
-def compile_program(feed):
+def compile_program(feed, calendar_posters):
     records = [row for row in feed["results"] if row["visible"]]
+    feed_ids = {row["id"] for row in records}
+    session_rows = {row["session"]: row for row in records if SESSION.fullmatch(row["session"] or "")}
+    # These posters are present in the official calendar and have board assignments
+    # on their detail pages. Prefer the main feed as soon as it includes their IDs.
+    for extra in calendar_posters:
+        if extra["id"] in feed_ids:
+            continue
+        session = f"Sydney Poster Session {extra['session']}"
+        slot = session_rows[session]
+        records.append(dict(id=extra["id"], name=extra["name"], session=session,
+                            starttime=slot["starttime"], endtime=slot["endtime"],
+                            parent_id=slot["parent_id"], poster_position=extra["board"],
+                            eventtype="Poster", decision=None, topic=extra["topic"],
+                            authors=[{"fullname": author} for author in extra["authors"]],
+                            virtualsite_url=extra["path"], paper_url=None, url=None))
     posters = sorted(
         (row for row in records if SESSION.fullmatch(row["session"] or "")),
         key=lambda row: (row["session"], row["name"].casefold(), row["id"]),
@@ -85,7 +101,7 @@ def main():
     else:
         with urlopen(FEED, timeout=60) as response:
             feed = json.load(response)
-    program = compile_program(feed)
+    program = compile_program(feed, json.loads(SUPPLEMENT.read_text(encoding="utf-8")))
     OUTPUT.write_text("window.SYDNEY_PROGRAM = " + json.dumps(
         program, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
     print(f"{len(program['papers'])} posters, {len(program['sessions'])} sessions, "

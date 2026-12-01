@@ -7,10 +7,11 @@
 <meta name="description" content="Find NeurIPS 2026 Sydney posters by paper, author or board number. Save papers and plan a visit at ICC Sydney.">
 <title>NeurIPS 2026 Sydney · Poster Guide</title>
 <link rel="icon" href="mark.png">
-<link rel="stylesheet" href="style.css">
-<script defer src="program.js"></script>
-<script defer src="map.js"></script>
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="program.js?v=3"></script>
+<script defer src="venue.js"></script>
+<script defer src="map.js?v=3"></script>
+<script defer src="app.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -31,9 +32,8 @@
 <main class="frame" id="main">
   <section class="intro" aria-labelledby="page-title">
     <div>
-      <p class="eyebrow"><span class="location-dot" aria-hidden="true"></span> ICC SYDNEY <span class="eyebrow-divider"></span> EXHIBITION LEVEL 1</p>
-      <h1 id="page-title">Poster map</h1>
-      <p id="page-description">Find your next poster in Halls 1–4.</p>
+      <h1 id="page-title">NeurIPS 2026 Poster Map</h1>
+      <p id="page-description" hidden></p>
     </div>
     <div class="search-wrap">
       <form class="search" id="search-form" role="search">
@@ -46,15 +46,23 @@
   </section>
   <section id="map-view" aria-label="Poster map">
     <div id="sessions" class="sessions" aria-label="Poster sessions"></div>
+    <div class="afternoon-strip">
+      <span>13:00–17:00 AEDT · Afternoon program</span>
+      <button type="button" id="afternoon-button">See schedule</button>
+    </div>
     <div class="workspace">
       <section class="map-card" aria-labelledby="map-title">
         <header class="map-header">
-          <div><h2 id="map-title">Exhibition Halls 1–4</h2><p id="map-meta"></p></div>
+          <div><h2 id="map-title">ICC Sydney · Level 1</h2><p id="map-meta"></p></div>
           <div class="map-actions">
             <button class="button compact" id="browse-boards" type="button">Find a board</button>
-            <label class="filter-toggle"><input type="checkbox" id="saved-only"><span>Saved only</span></label>
+            <label class="filter-toggle" id="saved-filter" hidden><input type="checkbox" id="saved-only"><span>Saved only</span></label>
           </div>
         </header>
+        <div class="map-layers" role="group" aria-label="Map view">
+          <button type="button" data-layer="venue" aria-pressed="true">Venue plan</button>
+          <button type="button" data-layer="boards" aria-pressed="false">Poster boards</button>
+        </div>
         <div id="map-viewport" class="map-viewport" tabindex="0" aria-label="Poster board plan. Drag to pan, pinch or use the zoom controls. Use Find a board for keyboard access.">
           <canvas id="floor-map" aria-hidden="true"></canvas>
           <div id="map-tooltip" class="map-tooltip" hidden></div>
@@ -66,10 +74,11 @@
           </div>
         </div>
         <footer class="map-footer">
-          <div class="legend" aria-label="Map colors"><span><i class="key-board"></i> Poster</span><span><i class="key-saved"></i> Saved</span><span><i class="key-selected"></i> Selected</span></div>
-          <a href="https://iccsydney.com.au/wp-content/uploads/2023/05/icc-sydney_floor-plans_level-one.pdf" target="_blank" rel="noopener">ICC floor plan</a>
+          <div class="legend" id="board-legend" aria-label="Map colors" hidden><span><i class="key-board"></i> Poster</span><span><i class="key-saved"></i> Saved</span><span><i class="key-selected"></i> Selected</span></div>
+          <div class="legend" id="venue-legend" aria-label="Venue map legend"><span><i class="key-hall"></i> Exhibition hall</span><span><i class="key-access"></i> Hall access</span><span><i class="key-wall"></i> Operable wall</span></div>
+          <a href="https://iccsydney.com.au/ICC-Sydney-Level-One-Floorplan" target="_blank" rel="noopener">Official ICC floor plan</a>
         </footer>
-        <details class="map-source"><summary>About this map</summary><p>Board numbers come from the official Sydney program. Rows and aisles are schematic. Use the ICC floor plan and on-site signs for door locations and hall boundaries.</p></details>
+        <details class="map-source"><summary>About this map</summary><p>The venue view redraws ICC Sydney’s Level 1 plan. Poster boards uses official board numbers in a schematic grid. The program gives the room as Halls 1–4 and supplies no board-to-hall coordinates.</p></details>
       </section>
       <aside id="inspector" class="inspector" aria-label="Poster details"></aside>
     </div>
@@ -83,6 +92,7 @@
         <label><span>Presentation</span><select id="papers-kind" aria-label="Presentation"><option value="">All presentations</option><option value="oral">Oral</option><option value="spotlight">Spotlight</option><option value="poster">Poster</option></select></label>
       </div>
     </div>
+    <p class="catalog-scope">Sydney main conference posters · <a href="https://neurips.cc/virtual/2026/loc/sydney/calendar?filter_events=&amp;filter_rooms=" target="_blank" rel="noopener">Workshops and affinity events</a></p>
     <div id="paper-list" class="paper-list"></div>
     <button class="button more" id="more-papers" type="button" hidden>Show more papers</button>
   </section>
@@ -101,6 +111,10 @@
   <label class="board-input-label" for="board-input">Board number or row</label>
   <input id="board-input" placeholder="e.g. S3103 or 31" inputmode="search" autocomplete="off">
   <div id="board-results" class="board-results"></div>
+</dialog>
+<dialog id="afternoon-dialog" class="dialog" aria-labelledby="afternoon-title">
+  <div class="dialog-head"><h2 id="afternoon-title">Afternoon program</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Close">×</button></form></div>
+  <div id="afternoon-events"></div>
 </dialog>
 <dialog id="today-dialog" class="dialog" aria-labelledby="today-title">
   <div class="dialog-head"><h2 id="today-title">Today at ICC</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Close">×</button></form></div>

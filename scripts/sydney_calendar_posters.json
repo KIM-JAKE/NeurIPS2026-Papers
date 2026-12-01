@@ -1,0 +1,61 @@
+[
+  {
+    "id": 154295,
+    "session": 1,
+    "name": "αDepth: Learning Scene-Level Soft Boundary Decomposition for Stereo Conversion",
+    "authors": [
+      "Xiang Zhang",
+      "Yang Zhang",
+      "Lukas Mehl",
+      "Karlis M Briedis",
+      "Markus Gross",
+      "Christopher Schroers"
+    ],
+    "topic": "Computer Vision->3D Rendering & Reconstruction",
+    "board": "#S3305",
+    "path": "/virtual/2026/poster/154295"
+  },
+  {
+    "id": 153476,
+    "session": 2,
+    "name": "Not All Layers Are Equal in Image-to-Video Transfer",
+    "authors": [
+      "Thinesh Thiyakesan Ponbagavathi",
+      "Constantin Seibold",
+      "Alina Roitberg"
+    ],
+    "topic": "Computer Vision->Classification and Understanding",
+    "board": "#S4000",
+    "path": "/virtual/2026/poster/153476"
+  },
+  {
+    "id": 148527,
+    "session": 4,
+    "name": "GraDE: A Graph Diffusion Estimator for Frequent Subgraph Discovery in Neural Architectures",
+    "authors": [
+      "Yikang Yang",
+      "Zhengxin Yang",
+      "Minghao Luo",
+      "Luzhou Peng",
+      "Hongxiao Li",
+      "Wanling Gao",
+      "Lei Wang",
+      "Jianfeng Zhan"
+    ],
+    "topic": "Deep Learning->Generative Models and Autoencoders",
+    "board": "#S4311",
+    "path": "/virtual/2026/poster/148527"
+  },
+  {
+    "id": 151061,
+    "session": 6,
+    "name": "On the Sparsity of Direct Preference Optimization: Weight Disentanglement in the NTK Regime",
+    "authors": [
+      "Kensuke Sasaki",
+      "Issei Sato"
+    ],
+    "topic": "Deep Learning->Theory",
+    "board": "#S3915",
+    "path": "/virtual/2026/poster/151061"
+  }
+]

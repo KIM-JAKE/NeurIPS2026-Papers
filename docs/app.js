@@ -7,7 +7,7 @@ const groups = new Map(program.sessions.map(slot => [slot.id, program.papers.fil
 const talkByPaper = new Map(program.orals.map(talk => [talk.paper, talk]));
 const $ = id => document.getElementById(id);
 const storeKey = "neurips-2026-sydney-visit-v1";
-const state = { tab: "map", session: activeSession()?.id || 1, selected: null, savedOnly: false,
+const state = { tab: "map", session: activeSession()?.id || 1, selected: null, layer: "venue", hall: null, savedOnly: false,
   pageSize: 24, suggested: [], searchFocus: -1 };
 const saved = readSaved();
 const clock = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -25,6 +25,7 @@ const map = new PosterMap({
   view: $("map-viewport"),
   canvas: $("floor-map"),
   onSelect: papers => selectPaper(papers[0], { zoom: false }),
+  onVenueSelect: selectHall,
   onHover: showHover,
   onZoom: () => syncZoom(),
 });
@@ -117,14 +118,42 @@ function renderMap() {
   const papers = groups.get(state.session);
   const count = state.savedOnly ? savedInSession().length : papers.length;
   const slot = slots.get(state.session);
-  $("map-meta").textContent = `${time(slot.start)}–${time(slot.end)} AEDT · ${numbers.format(count)} ${state.savedOnly ? "saved" : "posters"}`;
+  const venue = state.layer === "venue";
+  $("map-title").textContent = venue ? "ICC Sydney · Level 1" : "Exhibition Halls 1–4";
+  $("map-meta").textContent = venue ? "Exhibition Halls 1–4"
+    : `${time(slot.start)}–${time(slot.end)} AEDT · ${numbers.format(count)} ${state.savedOnly ? "saved" : "posters"}`;
+  $("map-viewport").setAttribute("aria-label", venue
+    ? "ICC Sydney Level 1 floor plan. Pan and zoom, or use the hall buttons to select a hall."
+    : "Poster board grid. Drag to pan, pinch or use the zoom controls. Use Find a board for keyboard access.");
+  $("board-legend").hidden = venue;
+  $("venue-legend").hidden = !venue;
+  $("saved-filter").hidden = venue;
+  for (const button of document.querySelectorAll("[data-layer]")) {
+    button.setAttribute("aria-pressed", button.dataset.layer === state.layer);
+  }
   markSessions();
   showHover(null);
-  map.load(papers, new Set(saved.keys()), state.selected, state.savedOnly);
+  map.setMode(state.layer, state.hall);
+  if (!venue) map.load(papers, new Set(saved.keys()), state.selected, state.savedOnly);
+  syncZoom();
   renderInspector();
 }
 
+function selectHall(id) {
+  state.hall = id;
+  map.setMode("venue", id);
+  renderInspector();
+}
+
+function changeLayer(layer) {
+  state.layer = layer;
+  if (layer === "venue") state.selected = null;
+  renderMap();
+  setHash();
+}
+
 function syncZoom() {
+  $("map-hint").textContent = state.layer === "venue" ? "Tap a hall for access details" : "Tap an area to zoom in";
   $("map-hint").hidden = map.zoom >= .57;
   $("zoom-out").disabled = map.zoom <= map.minZoom * 1.01;
   $("zoom-in").disabled = map.zoom >= map.maxZoom * .99;
@@ -164,8 +193,39 @@ function visitControls(paper, item) {
   </div>`;
 }
 
+function saveButton(paper, primary = false) {
+  const pressed = saved.has(paper.id);
+  const label = primary ? "Save to my visit" : "Save";
+  const classes = "button save-button" + (primary && !pressed ? " primary" : "");
+  return `<button type="button" class="${classes}" data-save="${paper.id}" aria-label="Save to my visit" aria-pressed="${pressed}">
+    <span class="save-heart" aria-hidden="true">${pressed ? "♥" : "♡"}</span>
+    <span>${pressed ? "Saved" : label}</span>
+  </button>`;
+}
+
+function renderVenueInspector(inspector) {
+  const hall = ICC_VENUE.halls.find(h => h.id === state.hall);
+  inspector.classList.remove("is-selected");
+  inspector.innerHTML = `<h2>${hall ? `Hall ${hall.id}` : "Getting to Halls 1–4"}</h2>
+    <p class="sub">${hall ? `Exhibition Centre · Level 1 · ${hall.area} m²` : "The hall access points on the plan show where the stairs and escalators meet Level 1."}</p>
+    <div class="venue-options" aria-label="Select a hall">${[...ICC_VENUE.halls].reverse().map(h =>
+      `<button type="button" class="button" data-hall="${h.id}" aria-pressed="${h.id === state.hall}">Hall ${h.id}</button>`
+    ).join("")}</div>
+    <dl class="venue-access">
+      <dt>Main Exhibition Centre entrance</dt>
+      <dd>Use the Convention Centre-side entrance and follow signs for Level 1.</dd>
+      <dt>Second Exhibition Centre entrance</dt>
+      <dd>Moriarty Walk and TikTok Entertainment Centre side, via lifts or escalators.</dd>
+    </dl>
+    <div class="paper-links"><a href="${ICC_VENUE.entrances}" target="_blank" rel="noopener">ICC entrances and venue levels</a></div>`;
+}
+
 function renderInspector() {
   const inspector = $("inspector");
+  if (state.layer === "venue") {
+    renderVenueInspector(inspector);
+    return;
+  }
   const paper = byId.get(state.selected);
   inspector.classList.toggle("is-selected", Boolean(paper));
   if (!paper) {
@@ -194,7 +254,7 @@ function renderInspector() {
       ${talk ? `<span><strong>Oral</strong> · ${describe(talk)} · ${escapeHtml(talk.room)}</span>` : ""}
     </div>
     <div class="poster-actions">
-      <button type="button" class="button ${item ? "" : "primary"}" data-save="${paper.id}" aria-pressed="${Boolean(item)}">${item ? "Saved ✓" : "Save to my visit"}</button>
+      ${saveButton(paper, true)}
       ${item ? `<button type="button" class="button" data-visited="${paper.id}" aria-pressed="${item.visited}">${item.visited ? "Visited ✓" : "Mark visited"}</button>` : ""}
     </div>
     <div class="paper-links">
@@ -207,7 +267,8 @@ function renderInspector() {
 }
 
 function setHash() {
-  const hash = state.tab === "map" ? `#map/s${state.session}${state.selected ? "/" + state.selected : ""}` : `#${state.tab}`;
+  const detail = state.selected ? "/" + state.selected : state.layer === "boards" ? "/boards" : "";
+  const hash = state.tab === "map" ? `#map/s${state.session}${detail}` : `#${state.tab}`;
   if (location.hash !== hash) history.replaceState(null, "", hash);
 }
 
@@ -219,12 +280,13 @@ function changeTab(tab) {
   }
   for (const name of ["map", "papers", "visit"]) $(name + "-view").hidden = name !== tab;
   const content = {
-    map: ["Poster map", "Find your next poster in Halls 1–4."],
+    map: ["NeurIPS 2026 Poster Map", ""],
     papers: ["Browse papers", "Find posters by title, author, topic or session."],
     visit: ["My visit", "Plan your poster stops and keep notes from the hall."],
   };
   $("page-title").textContent = content[tab][0];
   $("page-description").textContent = content[tab][1];
+  $("page-description").hidden = !content[tab][1];
   if (tab === "papers") renderPapers();
   if (tab === "visit") renderVisit();
   setHash();
@@ -234,6 +296,7 @@ function changeSession(id) {
   if (!slots.has(id)) return;
   state.session = id;
   state.selected = null;
+  state.layer = "boards";
   renderMap();
   map.fit();
   setHash();
@@ -243,6 +306,7 @@ function selectPaper(paper, { zoom = true, scroll = false } = {}) {
   if (!paper) return;
   state.session = paper.session;
   state.selected = paper.id;
+  state.layer = "boards";
   closeSearch();
   changeTab("map");
   renderMap();
@@ -305,7 +369,8 @@ function closeSearch() {
 }
 
 function searchKey(event) {
-  if (event.key === "Escape") {
+  if (event.key === "Escape" && !suggestions.hidden) {
+    event.preventDefault();
     closeSearch();
     return;
   }
@@ -338,7 +403,7 @@ function paperTile(paper, forVisit = false) {
       <button type="button" class="button" data-pick="${paper.id}">Show on map</button>
       ${forVisit
         ? `<button type="button" class="button" data-visited="${paper.id}" aria-pressed="${item.visited}">${item.visited ? "Visited ✓" : "Mark visited"}</button>`
-        : `<button type="button" class="button" data-save="${paper.id}" aria-pressed="${Boolean(item)}">${item ? "Saved ✓" : "Save"}</button>`}
+        : saveButton(paper)}
     </div></article>`;
 }
 
@@ -414,6 +479,31 @@ function renderBoardFinder() {
   ).join("") : '<p class="empty">No matching boards in this session. Search across sessions at the top of the page.</p>';
 }
 
+function openAfternoon() {
+  const first = state.session - (state.session % 2 === 0 ? 1 : 0);
+  const slot = slots.get(first);
+  const schedule = "https://neurips.cc/virtual/2026/loc/sydney/calendar?filter_events=&filter_rooms=";
+  const talkPath = { 1: 178414, 3: 178416, 5: 178418 }[first];
+  const events = [
+    ["14:00–15:00", "Invited talk", `https://neurips.cc/virtual/2026/invited-talk/${talkPath}`],
+    ["15:30–17:00", "Parallel oral sessions", schedule],
+  ];
+  if (first === 1) {
+    events.unshift(
+      ["13:30–14:00", "Test of Time Award", "https://neurips.cc/virtual/2026/test-of-time/180658"],
+      ["13:30–16:30", "Affinity Joint Poster Session · Halls 1–4", "https://neurips.cc/virtual/2026/affinity-poster-session/180917"],
+    );
+  }
+  if (first === 5) {
+    events.unshift(["13:30–14:00", "Sejnowski–Hinton Award", "https://neurips.cc/virtual/2026/award/180677"]);
+  }
+  $("afternoon-events").innerHTML = `<p>${weekday.format(new Date(slot.start))} ${date.format(new Date(slot.start))} · Sydney time (AEDT)</p>
+    ${events.map(([hours, title, url]) => `<div class="event-line"><span><strong>${title}</strong><small>${hours}</small></span>
+      <a href="${url}" class="button" target="_blank" rel="noopener">Program</a></div>`).join("")}
+    <div class="paper-links"><a href="${schedule}" target="_blank" rel="noopener">Full Sydney schedule</a></div>`;
+  $("afternoon-dialog").showModal();
+}
+
 function openToday() {
   const now = new Date();
   const today = dayKey.format(now);
@@ -461,6 +551,7 @@ function loadRoute() {
   if (tab === "papers" || tab === "visit") return changeTab(tab);
   if (tab === "map") {
     state.selected = null;
+    state.layer = paper === "boards" ? "boards" : "venue";
     const slot = Number(session?.slice(1));
     if (slots.has(slot)) state.session = slot;
     if (byId.has(Number(paper))) return selectPaper(byId.get(Number(paper)));
@@ -484,6 +575,7 @@ $("board-input").addEventListener("keydown", event => {
   if (event.key === "Enter") $("board-results").querySelector("button")?.click();
 });
 $("now-button").addEventListener("click", openToday);
+$("afternoon-button").addEventListener("click", openAfternoon);
 $("share-visit").addEventListener("click", shareVisit);
 $("copy-share").addEventListener("click", async () => {
   try {
@@ -533,8 +625,13 @@ document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!event.target.closest(".search-wrap")) closeSearch();
   if (!button) return;
-  const { tab, session, pick, row, save, visited } = button.dataset;
+  const { tab, session, pick, row, save, visited, layer, hall } = button.dataset;
   if (tab) changeTab(tab);
+  if (layer) changeLayer(layer);
+  if (hall) {
+    selectHall(Number(hall));
+    $("inspector").querySelector(`[data-hall="${hall}"]`).focus({ preventScroll: true });
+  }
   if (session) {
     $("today-dialog").close();
     changeTab("map");

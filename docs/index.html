@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4ee">
+<meta name="description" content="Find NeurIPS 2026 Sydney posters by paper, author or board number. Save papers and plan a visit at ICC Sydney.">
+<title>NeurIPS 2026 Sydney · Poster Guide</title>
+<link rel="icon" href="mark.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="program.js"></script>
+<script defer src="map.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="frame top-inner">
+    <a class="brand" href="#map" aria-label="NeurIPS 2026 Sydney home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span><strong>NeurIPS 2026</strong><small>Sydney Poster Guide</small></span>
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <button type="button" data-tab="map" aria-current="page">Map</button>
+      <button type="button" data-tab="papers">Papers</button>
+      <button type="button" data-tab="visit">My visit <span id="saved-count" hidden>0</span></button>
+    </nav>
+    <button type="button" class="top-now" id="now-button"><span class="live-dot" aria-hidden="true"></span> Today at ICC</button>
+  </div>
+</header>
+<main class="frame" id="main">
+  <section class="intro" aria-labelledby="page-title">
+    <div>
+      <p class="eyebrow"><span class="location-dot" aria-hidden="true"></span> ICC SYDNEY <span class="eyebrow-divider"></span> EXHIBITION LEVEL 1</p>
+      <h1 id="page-title">Poster map</h1>
+      <p id="page-description">Find your next poster in Halls 1–4.</p>
+    </div>
+    <div class="search-wrap">
+      <form class="search" id="search-form" role="search">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="search-input" type="search" autocomplete="off" placeholder="Search papers, authors or boards" aria-label="Search papers, authors or board number" aria-controls="search-results" aria-expanded="false" role="combobox" aria-autocomplete="list">
+        <kbd aria-hidden="true">/</kbd>
+      </form>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results" hidden></div>
+    </div>
+  </section>
+  <section id="map-view" aria-label="Poster map">
+    <div id="sessions" class="sessions" aria-label="Poster sessions"></div>
+    <div class="workspace">
+      <section class="map-card" aria-labelledby="map-title">
+        <header class="map-header">
+          <div><h2 id="map-title">Exhibition Halls 1–4</h2><p id="map-meta"></p></div>
+          <div class="map-actions">
+            <button class="button compact" id="browse-boards" type="button">Find a board</button>
+            <label class="filter-toggle"><input type="checkbox" id="saved-only"><span>Saved only</span></label>
+          </div>
+        </header>
+        <div id="map-viewport" class="map-viewport" tabindex="0" aria-label="Poster board plan. Drag to pan, pinch or use the zoom controls. Use Find a board for keyboard access.">
+          <canvas id="floor-map" aria-hidden="true"></canvas>
+          <div id="map-tooltip" class="map-tooltip" hidden></div>
+          <p id="map-hint" class="map-hint">Tap an area to zoom in</p>
+          <div class="map-controls" aria-label="Map zoom controls">
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="fit-map" aria-label="Fit entire map"><span class="fit-icon" aria-hidden="true"></span></button>
+          </div>
+        </div>
+        <footer class="map-footer">
+          <div class="legend" aria-label="Map colors"><span><i class="key-board"></i> Poster</span><span><i class="key-saved"></i> Saved</span><span><i class="key-selected"></i> Selected</span></div>
+          <a href="https://iccsydney.com.au/wp-content/uploads/2023/05/icc-sydney_floor-plans_level-one.pdf" target="_blank" rel="noopener">ICC floor plan</a>
+        </footer>
+        <details class="map-source"><summary>About this map</summary><p>Board numbers come from the official Sydney program. Rows and aisles are schematic. Use the ICC floor plan and on-site signs for door locations and hall boundaries.</p></details>
+      </section>
+      <aside id="inspector" class="inspector" aria-label="Poster details"></aside>
+    </div>
+  </section>
+  <section id="papers-view" class="listing" hidden>
+    <div class="list-toolbar">
+      <div id="papers-count" aria-live="polite"></div>
+      <div class="list-filters">
+        <label><span>Session</span><select id="papers-session" aria-label="Session"><option value="">All sessions</option></select></label>
+        <label><span>Topic</span><select id="papers-topic" aria-label="Topic"><option value="">All topics</option></select></label>
+        <label><span>Presentation</span><select id="papers-kind" aria-label="Presentation"><option value="">All presentations</option><option value="oral">Oral</option><option value="spotlight">Spotlight</option><option value="poster">Poster</option></select></label>
+      </div>
+    </div>
+    <div id="paper-list" class="paper-list"></div>
+    <button class="button more" id="more-papers" type="button" hidden>Show more papers</button>
+  </section>
+  <section id="visit-view" class="listing" hidden>
+    <div class="list-toolbar"><div id="visit-count"></div><button type="button" class="button" id="share-visit">Share list</button></div>
+    <div id="visit-list"></div>
+  </section>
+  <footer class="site-footer">
+    <span>Independent conference guide · All times Sydney (AEDT)</span>
+    <a href="https://neurips.cc/virtual/2026/loc/sydney/calendar?filter_events=&amp;filter_rooms=" target="_blank" rel="noopener">Official program</a>
+  </footer>
+</main>
+<dialog id="board-dialog" class="dialog" aria-labelledby="board-title">
+  <div class="dialog-head"><h2 id="board-title">Find a board</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Close">×</button></form></div>
+  <p id="board-context"></p>
+  <label class="board-input-label" for="board-input">Board number or row</label>
+  <input id="board-input" placeholder="e.g. S3103 or 31" inputmode="search" autocomplete="off">
+  <div id="board-results" class="board-results"></div>
+</dialog>
+<dialog id="today-dialog" class="dialog" aria-labelledby="today-title">
+  <div class="dialog-head"><h2 id="today-title">Today at ICC</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Close">×</button></form></div>
+  <div id="today-events"></div>
+</dialog>
+<dialog id="share-dialog" class="dialog" aria-labelledby="share-title">
+  <div class="dialog-head"><h2 id="share-title">Share a visit list</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Close">×</button></form></div>
+  <p id="share-description"></p>
+  <input id="share-url" aria-label="Visit list link" readonly>
+  <button type="button" class="button primary" id="copy-share">Copy link</button>
+  <button type="button" class="button primary" id="import-share" hidden>Add to my visit</button>
+</dialog>
+<div class="toast" role="status" id="toast" hidden></div>
+<noscript>This guide requires JavaScript. <a href="https://neurips.cc/virtual/2026/loc/sydney/papers.html">Browse the official papers</a>.</noscript>
+</body>
+</html>

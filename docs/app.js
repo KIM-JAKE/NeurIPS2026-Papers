@@ -122,6 +122,7 @@ function renderMap() {
   $("map-title").textContent = venue ? "ICC Sydney · Level 1" : "Exhibition Halls 1–4";
   $("map-meta").textContent = venue ? "Exhibition Halls 1–4"
     : `${time(slot.start)}–${time(slot.end)} AEDT · ${numbers.format(count)} ${state.savedOnly ? "saved" : "posters"}`;
+  $("map-viewport").dataset.layer = state.layer;
   $("map-viewport").setAttribute("aria-label", venue
     ? "ICC Sydney Level 1 floor plan. Pan and zoom, or use the hall buttons to select a hall."
     : "Poster board grid. Drag to pan, pinch or use the zoom controls. Use Find a board for keyboard access.");

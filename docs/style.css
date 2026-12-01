@@ -264,5 +264,9 @@ select { width: 100%; min-height: 42px; appearance: none; border: 1px solid #cbd
   .afternoon-strip button { min-height: 38px; }
   .map-layers { margin-left: 8px; }
   .map-layers button { min-height: 44px; }
+  .map-viewport[data-layer="venue"] { height: 360px; }
+  .map-viewport[data-layer="venue"] .map-controls { grid-auto-flow: column; bottom: 9px; }
+  .map-viewport[data-layer="venue"] .map-controls button { border-bottom: 0; border-right: 1px solid var(--line); }
+  .map-viewport[data-layer="venue"] .map-controls button:last-child { border-right: 0; }
   .map-footer { flex-wrap: wrap; }
 }
